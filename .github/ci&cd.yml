@@ -1,0 +1,32 @@
+name: Deploy to Dev
+
+on:
+  push:
+    branches:
+      - dev
+
+jobs:
+  deploy-dev:
+    runs-on: self-hosted
+    environment: dev
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEV_SERVER_SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          echo "Host *" >> ~/.ssh/config
+          echo "  StrictHostKeyChecking no" >> ~/.ssh/config
+
+      - name: Deploy to Dev Server
+        run: |
+          ssh -i ~/.ssh/id_rsa \
+            ${{ secrets.DEV_SERVER_USER }}@${{ secrets.DEV_SERVER_IP }} "
+              cd ~/app \
+              && git pull origin dev \
+              && docker compose down \
+              && docker compose up --build -d
+            "
